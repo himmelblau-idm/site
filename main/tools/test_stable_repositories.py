@@ -138,25 +138,23 @@ class StableRepositoryTests(unittest.TestCase):
                 self.worker.validate_plan(plan)
 
     def test_network_errors_are_actionable_without_credentials(self):
-        for code, text in ((401, "access was denied"), (403, "access was denied"), (404, "does not contain packages")):
-            error = urllib.error.HTTPError(ROOT, code, TOKEN, {}, None)
+        key_url = ROOT + "/gpg.key"
+        for code, text in ((401, "access was denied"), (403, "access was denied"), (404, "signing key is unavailable")):
+            error = urllib.error.HTTPError(key_url, code, TOKEN, {}, io.BytesIO(TOKEN.encode()))
             for module in (installer, self.worker):
                 with mock.patch.object(module.urllib.request, "urlopen", side_effect=error):
                     with self.assertRaisesRegex(ValueError, text) as raised:
-                        module.fetch_stable_data(ROOT)
+                        module.fetch_stable_data(key_url, stream="4", resource="signing key")
+                self.assertIn("stable 4.x repository signing key (HTTP %s)" % code, str(raised.exception))
                 self.assertNotIn(TOKEN, str(raised.exception))
 
     def test_repository_discovery_requires_one_accessible_stream(self):
         for module in (installer, self.worker):
-            def only_four(url, unavailable_ok=False):
-                return b"metadata" if "/v_4/" in url else None
-            with mock.patch.object(module, "fetch_stable_data", side_effect=only_four):
+            with mock.patch.object(module, "fetch_stable_data", side_effect=[b"metadata", None]):
                 stream, root, distro, version, config = module.resolve_stable_repository(TOKEN, "ubuntu24.04", "amd64", "apt")
             self.assertEqual((stream, root, distro, version), ("4", ROOT, "ubuntu", "noble"))
             self.assertIn(ROOT, config)
-            def only_three(url, unavailable_ok=False):
-                return b"metadata" if "/v_3/" in url else None
-            with mock.patch.object(module, "fetch_stable_data", side_effect=only_three):
+            with mock.patch.object(module, "fetch_stable_data", side_effect=[None, b"metadata"]):
                 stream, root, _, _, _ = module.resolve_stable_repository(TOKEN, "rocky9", "x86_64", "dnf")
             self.assertEqual(stream, "3")
             self.assertTrue(root.endswith("/v_3"))
@@ -166,6 +164,39 @@ class StableRepositoryTests(unittest.TestCase):
             with mock.patch.object(module, "fetch_stable_data", return_value=b"metadata"):
                 with self.assertRaisesRegex(ValueError, "multiple stable streams"):
                     module.resolve_stable_repository(TOKEN, "ubuntu24.04", "amd64", "apt")
+
+    def test_fedora45_metadata_http_400_identifies_the_failed_probe(self):
+        metadata_4 = ROOT + "/rpm/fedora/45/x86_64/repodata/repomd.xml"
+        metadata_3 = metadata_4.replace("/v_4/", "/v_3/")
+        for module in (installer, self.worker):
+            for stream, url in (("4", metadata_4), ("3", metadata_3)):
+                with self.subTest(module=module.__name__, stream=stream):
+                    error = urllib.error.HTTPError(url, 400, TOKEN, {}, io.BytesIO(TOKEN.encode()))
+                    responses = [error] if stream == "4" else [io.BytesIO(b"metadata"), error]
+                    with mock.patch.object(module.urllib.request, "urlopen", side_effect=responses) as urlopen:
+                        with self.assertRaises(ValueError) as raised:
+                            module.resolve_stable_repository(TOKEN, "fedora45", "x86_64", "dnf")
+                    self.assertEqual(str(raised.exception), "Unable to read stable %s.x repository metadata (HTTP 400)." % stream)
+                    expected_urls = [metadata_4] if stream == "4" else [metadata_4, metadata_3]
+                    self.assertEqual(urlopen.call_args_list, [mock.call(url, timeout=30) for url in expected_urls])
+
+    def test_fedora45_signing_key_http_400_identifies_the_key_after_discovery(self):
+        worker = self.worker
+        metadata_3 = ROOT.replace("/v_4", "/v_3") + "/rpm/fedora/45/x86_64/repodata/repomd.xml"
+        responses = [
+            io.BytesIO(b"metadata"),
+            urllib.error.HTTPError(metadata_3, 404, TOKEN, {}, None),
+            urllib.error.HTTPError(ROOT + "/gpg.key", 400, TOKEN, {}, io.BytesIO(TOKEN.encode())),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            events = pathlib.Path(tmp) / "events"
+            with mock.patch.object(worker.urllib.request, "urlopen", side_effect=responses), mock.patch.object(worker, "run") as run:
+                run.return_value.stdout = "x86_64\n"
+                with self.assertRaises(worker.WorkerError) as raised:
+                    worker.setup_stable_repository(self.plan(target="fedora45"), str(events))
+            self.assertEqual(str(raised.exception), "Unable to read stable 4.x repository signing key (HTTP 400).")
+            self.assertIn("Entitlement token grants access to the stable 4.x repository.", events.read_text())
+            run.assert_called_once_with(["rpm", "--eval", "%{_arch}"], str(events))
 
     def configure_fake_system(self, manager, folder, architecture=None):
         w = self.worker
@@ -179,10 +210,10 @@ class StableRepositoryTests(unittest.TestCase):
         self.patch(w, "fetch_nightly_data", lambda url: b"nightly-key" if url.endswith("gpg.key") else b"nightly-index")
         self.patch(w, "check_stable_major", lambda *args: None)
         self.patch(w, "dearmor_apt_key", lambda data: b"new-dearmored-key")
-        def fetch(url, unavailable_ok=False):
-            if url.endswith("gpg.key"):
+        def fetch(url, *, stream, resource):
+            if resource == "signing key":
                 return b"new-key"
-            return b"index" if "/v_4/" in url else None
+            return b"index" if stream == "4" else None
         self.patch(w, "fetch_stable_data", fetch)
         def save(path, data, mode, event_log):
             pathlib.Path(path).write_bytes(data if isinstance(data, bytes) else data.encode())

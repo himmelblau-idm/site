@@ -188,20 +188,22 @@ def stable_destination(target):
     return STABLE_DESTINATIONS[target]
 
 
-def fetch_stable_data(url, unavailable_ok=False):
+def fetch_stable_data(url, *, stream, resource):
+    description = "stable %s.x repository %s" % (stream, resource)
     try:
         with urllib.request.urlopen(url, timeout=30) as response:
             return response.read()
     except urllib.error.HTTPError as err:
-        if unavailable_ok and err.code in (401, 403, 404):
+        if resource == "metadata" and err.code in (401, 403, 404):
             return None
+        message = "Unable to read %s (HTTP %s)." % (description, err.code)
         if err.code in (401, 403):
-            raise ValueError("Repository access was denied. Check your entitlement token or contact dmulder@himmelblau-idm.org with proof of subscription.")
+            message += " Repository access was denied. Check your entitlement token or contact dmulder@himmelblau-idm.org with proof of subscription."
         if err.code == 404:
-            raise ValueError("The selected stream does not contain packages for this distribution or architecture.")
-        raise ValueError("Unable to read the stable repository (HTTP %s)." % err.code)
+            message += " The signing key is unavailable for this stream. Contact dmulder@himmelblau-idm.org."
+        raise ValueError(message) from None
     except (OSError, urllib.error.URLError):
-        raise ValueError("Unable to reach the stable repository. Check your connection and retry.")
+        raise ValueError("Unable to reach the %s. Check your connection and retry." % description) from None
 
 
 def validate_source_steps(plan):
@@ -295,7 +297,7 @@ def resolve_stable_repository(token, target, architecture, manager):
     for stream in ("4", "3"):
         root = stable_root(token, stream)
         config, metadata_url = native_stable_config(root, distro, version, architecture, manager)
-        if fetch_stable_data(metadata_url, unavailable_ok=True) is not None:
+        if fetch_stable_data(metadata_url, stream=stream, resource="metadata") is not None:
             matches.append((stream, root, distro, version, config))
     if not matches:
         raise ValueError("The entitlement token does not provide an accessible stable repository for this distribution and architecture.")
@@ -2048,20 +2050,22 @@ def stable_destination(target):
     return STABLE_DESTINATIONS[target]
 
 
-def fetch_stable_data(url, unavailable_ok=False):
+def fetch_stable_data(url, *, stream, resource):
+    description = "stable %s.x repository %s" % (stream, resource)
     try:
         with urllib.request.urlopen(url, timeout=30) as response:
             return response.read()
     except urllib.error.HTTPError as err:
-        if unavailable_ok and err.code in (401, 403, 404):
+        if resource == "metadata" and err.code in (401, 403, 404):
             return None
+        message = "Unable to read %s (HTTP %s)." % (description, err.code)
         if err.code in (401, 403):
-            raise ValueError("Repository access was denied. Check your entitlement token or contact dmulder@himmelblau-idm.org with proof of subscription.")
+            message += " Repository access was denied. Check your entitlement token or contact dmulder@himmelblau-idm.org with proof of subscription."
         if err.code == 404:
-            raise ValueError("The selected stream does not contain packages for this distribution or architecture.")
-        raise ValueError("Unable to read the stable repository (HTTP %s)." % err.code)
+            message += " The signing key is unavailable for this stream. Contact dmulder@himmelblau-idm.org."
+        raise ValueError(message) from None
     except (OSError, urllib.error.URLError):
-        raise ValueError("Unable to reach the stable repository. Check your connection and retry.")
+        raise ValueError("Unable to reach the %s. Check your connection and retry." % description) from None
 
 
 def validate_source_steps(plan):
@@ -2155,7 +2159,7 @@ def resolve_stable_repository(token, target, architecture, manager):
     for stream in ("4", "3"):
         root = stable_root(token, stream)
         config, metadata_url = native_stable_config(root, distro, version, architecture, manager)
-        if fetch_stable_data(metadata_url, unavailable_ok=True) is not None:
+        if fetch_stable_data(metadata_url, stream=stream, resource="metadata") is not None:
             matches.append((stream, root, distro, version, config))
     if not matches:
         raise ValueError("The entitlement token does not provide an accessible stable repository for this distribution and architecture.")
@@ -2622,7 +2626,7 @@ def setup_stable_repository(plan, event_log):
         architecture = apt_architecture(event_log) if manager == "apt" else run(["rpm", "--eval", "%{_arch}"], event_log).stdout.strip()
         stream, root, distro, version, config = resolve_stable_repository(plan["entitlement_token"], target, architecture, manager)
         emit(event_log, {"type": "info", "text": "Entitlement token grants access to the stable %s.x repository." % stream})
-        key_data = fetch_stable_data(root + "/gpg.key")
+        key_data = fetch_stable_data(root + "/gpg.key", stream=stream, resource="signing key")
     except ValueError as err:
         raise WorkerError(str(err))
     check_stable_major(stream, manager)

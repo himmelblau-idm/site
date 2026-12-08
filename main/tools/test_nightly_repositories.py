@@ -209,7 +209,7 @@ class NightlyRepositoryTests(unittest.TestCase):
         with self.system() as (w, folder, source, key, commands):
             previous = "deb " + NIGHTLY + "/deb/ubuntu noble main"
             source.write_text(previous)
-            with mock.patch.object(w, "fetch_stable_data", side_effect=lambda url, unavailable_ok=False: b"data" if "/v_4/" in url else None), mock.patch.object(w, "check_stable_major"):
+            with mock.patch.object(w, "fetch_stable_data", side_effect=[b"index", None, b"key"]), mock.patch.object(w, "check_stable_major"):
                 w.setup_stable_repository({"channel": "stable", "target": "ubuntu24.04", "manager": "apt", "entitlement_token": "synthetic-paid-token"}, str(folder / "events"))
             self.assertIn(PAID, source.read_text())
             self.assertFalse(pathlib.Path(str(source) + ".himmelblau-disabled").exists())

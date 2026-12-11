@@ -106,6 +106,43 @@ hide:
     </div>
   </section>
 
+  <section class="hb-chapter hb-chapter--cloud" aria-labelledby="browser-auth-title">
+    <header class="hb-chapter__header hb-shell hb-anchor-target" id="browser-auth">
+      <p class="hb-kicker">Coming in Himmelblau 5.0</p>
+      <h2 id="browser-auth-title">Your provider’s full sign-in experience, right at the desktop.</h2>
+      <p>Browser authentication brings MFA for Entra ID or any OIDC provider into any GDM desktop login. Expected for Himmelblau 5.0, this capability allows you to sign in through your provider’s web interface within the login screen.</p>
+    </header>
+
+    <div class="hb-scene hb-shell" data-hb-scene>
+      <div class="hb-scene__stage hb-screen-stage">
+        <div class="hb-frame-stack" aria-label="Browser authentication at GDM, illustrated with Entra ID">
+          <figure class="hb-frame is-active" data-hb-frame><img src="assets/browser_auth/01%20-%2000-00%20-%20User%20selection.png" width="1920" height="1004" loading="lazy" alt="GDM user selection with the Tux Penguin cloud account selected"></figure>
+          <figure class="hb-frame" data-hb-frame><img src="assets/browser_auth/02%20-%2000-03%20-%20Opening%20organization%20sign-in.png" width="1920" height="1004" loading="lazy" alt="GDM opening the organization sign-in web interface"></figure>
+          <figure class="hb-frame" data-hb-frame><img src="assets/browser_auth/03%20-%2000-07%20-%20Security%20key%20prompt.png" width="1920" height="1004" loading="lazy" alt="The provider’s web interface prompting for a security key at the GDM login screen"></figure>
+          <figure class="hb-frame" data-hb-frame><img src="assets/browser_auth/04%20-%2000-10%20-%20Choose%20a%20way%20to%20sign%20in.png" width="1920" height="1004" loading="lazy" alt="Returning to the provider’s chooser to select a security key or password sign-in method"></figure>
+          <figure class="hb-frame" data-hb-frame><img src="assets/browser_auth/06%20-%2000-14%20-%20Password%20entered.png" width="1920" height="1004" loading="lazy" alt="Password entered in the provider’s web interface"></figure>
+          <figure class="hb-frame" data-hb-frame><img src="assets/browser_auth/07%20-%2000-18%20-%20Verify%20your%20identity.png" width="1920" height="1004" loading="lazy" alt="The provider offering a security key, Microsoft Authenticator, or verification code for MFA"></figure>
+          <figure class="hb-frame" data-hb-frame><img src="assets/browser_auth/08%20-%2000-22%20-%20Approve%20sign-in%20request.png" width="1920" height="1004" loading="lazy" alt="Microsoft Authenticator number-matching challenge displayed within the GDM browser sign-in"></figure>
+          <figure class="hb-frame" data-hb-frame><img src="assets/browser_auth/11%20-%2000-39%20-%20New%20PIN%20entered.png" width="1920" height="1004" loading="lazy" alt="Entering a new Hello PIN after browser authentication"></figure>
+          <figure class="hb-frame" data-hb-frame><img src="assets/browser_auth/13%20-%2000-44%20-%20PIN%20confirmation%20submitted.png" width="1920" height="1004" loading="lazy" alt="Submitting the Hello PIN confirmation"></figure>
+          <figure class="hb-frame" data-hb-frame><img src="assets/browser_auth/15%20-%2000-53%20-%20Desktop.png" width="1920" height="1004" loading="lazy" alt="The Ubuntu desktop open after completing browser authentication and PIN enrollment"></figure>
+        </div>
+      </div>
+      <div class="hb-scene__steps">
+        <article class="hb-step is-active" data-hb-step><span>01</span><h3>Choose your cloud account</h3><p>Select your account at the GDM login screen. Entra ID is shown here; the same browser authentication capability applies to any OIDC provider.</p></article>
+        <article class="hb-step" data-hb-step><span>02</span><h3>Open your provider’s sign-in</h3><p>GDM opens your organization’s web sign-in interface within the desktop login screen. This does not use a device code flow.</p></article>
+        <article class="hb-step" data-hb-step><span>03</span><h3>Sign in with a security key</h3><p>The provider can prompt for a FIDO security key, such as a YubiKey. Insert and touch the key to continue, or return to choose another method.</p></article>
+        <article class="hb-step" data-hb-step><span>04</span><h3>Go back. Choose another way.</h3><p>Navigate back and forth between your provider’s authentication flows before deciding how to sign in.</p></article>
+        <article class="hb-step" data-hb-step><span>05</span><h3>Sign in with your password</h3><p>In this example, the user switches from the security key prompt to password sign-in. Enter your password in the provider’s web interface, then continue to MFA.</p></article>
+        <article class="hb-step" data-hb-step><span>06</span><h3>Choose your MFA method</h3><p>FIDO security keys and YubiKeys, Microsoft Authenticator, TOTP codes, and every other authentication flow supported by your provider are available through its web interface, according to your organization’s policy.</p></article>
+        <article class="hb-step" data-hb-step><span>07</span><h3>Approve the sign-in</h3><p>Here, the user chooses Microsoft Authenticator and completes the number-matching challenge. The prompt stays visible at the desktop login screen.</p></article>
+        <article class="hb-step" data-hb-step><span>08</span><h3>Set your Hello PIN</h3><p>After browser authentication completes, GDM continues with Hello PIN enrollment when enabled. Enter a new PIN to unlock the device-bound credential for subsequent local logins.</p></article>
+        <article class="hb-step" data-hb-step><span>09</span><h3>Confirm and enroll</h3><p>Re-enter the PIN and submit the confirmation. Himmelblau enrolls the Hello PIN and prepares your authenticated Linux session.</p></article>
+        <article class="hb-step" data-hb-step><span>10</span><h3>Arrive at your desktop</h3><p>The Linux desktop opens with browser authentication, provider MFA, and PIN enrollment complete.</p></article>
+      </div>
+    </div>
+  </section>
+
   <section class="hb-chapter hb-chapter--return" aria-labelledby="return-title">
     <header class="hb-chapter__header hb-shell">
         <p class="hb-kicker">The next login</p>

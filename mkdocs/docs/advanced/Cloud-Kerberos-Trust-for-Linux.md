@@ -55,7 +55,9 @@ Get-AzureADKerberosServer -Domain $domain -UserPrincipalName $userPrincipalName
 
 ### Step 2: Confirm Linux Client Readiness
 
-Himmelblau configures the Kerberos client configuration automatically. Do not manually edit `/etc/krb5.conf` for the Entra Kerberos cloud TGT path unless you are debugging a specific local override.
+Leave [`request_kerberos_tgt` and `enable_kerberos_cache`](../configuration.md#kerberos-ticket-requests) at their default of `true` on builds that support them. The first lets Himmelblau request a cloud TGT at sign-in. The second makes the ticket available to `cifs.upcall` in the user's credential cache.
+
+Himmelblau configures the Kerberos client automatically. Do not manually edit `/etc/krb5.conf` for the Entra Kerberos cloud TGT path unless you are debugging a specific local override.
 
 Before testing, verify that time synchronization between the Linux client and the domain controllers is accurate.
 
@@ -132,6 +134,7 @@ CIFS: VFS: \\<storage-account>.file.core.windows.net failed to create a new SMB 
 
 Check the following before assuming the storage account is misconfigured:
 
+- Check `[global]` in `/etc/himmelblau/himmelblau.conf` for `request_kerberos_tgt = false` or `enable_kerberos_cache = false`. If either is set, [restore the defaults](../configuration.md#kerberos-ticket-requests) before retesting. An old ticket can hide the problem until it expires.
 - `klist` for the logged-in user shows `KEYRING:` as the ticket cache type and contains `krbtgt/KERBEROS.MICROSOFTONLINE.COM@KERBEROS.MICROSOFTONLINE.COM`.
 - `/etc/krb5.conf` includes `includedir /etc/krb5.conf.d` and the subdirectory does not contain conflicting or incompatible overrides.
 - The mount command uses `cruid="$(id -u)"` for the logged-in user who owns the TGT.

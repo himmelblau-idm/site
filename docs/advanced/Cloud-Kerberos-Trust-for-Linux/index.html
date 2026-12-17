@@ -1461,7 +1461,8 @@
 <div class="highlight"><pre><span></span><code><span class="nb">Get-AzureADKerberosServer</span> <span class="n">-Domain</span> <span class="nv">$domain</span> <span class="n">-UserPrincipalName</span> <span class="nv">$userPrincipalName</span>
 </code></pre></div>
 <h3 id="step-2-confirm-linux-client-readiness">Step 2: Confirm Linux Client Readiness</h3>
-<p>Himmelblau configures the Kerberos client configuration automatically. Do not manually edit <code>/etc/krb5.conf</code> for the Entra Kerberos cloud TGT path unless you are debugging a specific local override.</p>
+<p>Leave <a href="../../configuration/#kerberos-ticket-requests"><code>request_kerberos_tgt</code> and <code>enable_kerberos_cache</code></a> at their default of <code>true</code> on builds that support them. The first lets Himmelblau request a cloud TGT at sign-in. The second makes the ticket available to <code>cifs.upcall</code> in the user's credential cache.</p>
+<p>Himmelblau configures the Kerberos client automatically. Do not manually edit <code>/etc/krb5.conf</code> for the Entra Kerberos cloud TGT path unless you are debugging a specific local override.</p>
 <p>Before testing, verify that time synchronization between the Linux client and the domain controllers is accurate.</p>
 <h3 id="step-3-validate-the-cloud-tgt-on-linux-devices">Step 3: Validate the Cloud TGT on Linux Devices</h3>
 <p>After configuring the policies, validate that Linux devices can obtain an Entra Kerberos cloud TGT:</p>
@@ -1514,6 +1515,7 @@ CIFS: VFS: \\&lt;storage-account&gt;.file.core.windows.net failed to create a ne
 </code></pre></div>
 <p>Check the following before assuming the storage account is misconfigured:</p>
 <ul>
+<li>Check <code>[global]</code> in <code>/etc/himmelblau/himmelblau.conf</code> for <code>request_kerberos_tgt = false</code> or <code>enable_kerberos_cache = false</code>. If either is set, <a href="../../configuration/#kerberos-ticket-requests">restore the defaults</a> before retesting. An old ticket can hide the problem until it expires.</li>
 <li><code>klist</code> for the logged-in user shows <code>KEYRING:</code> as the ticket cache type and contains <code>krbtgt/KERBEROS.MICROSOFTONLINE.COM@KERBEROS.MICROSOFTONLINE.COM</code>.</li>
 <li><code>/etc/krb5.conf</code> includes <code>includedir /etc/krb5.conf.d</code> and the subdirectory does not contain conflicting or incompatible overrides.</li>
 <li>The mount command uses <code>cruid="$(id -u)"</code> for the logged-in user who owns the TGT.</li>

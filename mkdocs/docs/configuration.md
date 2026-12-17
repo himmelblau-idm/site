@@ -44,6 +44,8 @@ For native Okta IDX login, follow [Using Himmelblau with Okta](okta.md) to confi
 | `app_id`              | The OIDC client ID, or an Entra ID application ID for advanced features |
 | `pam_allow_groups`    | Group object IDs and user UPNs allowed to authenticate        |
 | `enable_hello`        | Enables Linux Hello PIN support                               |
+| [`request_kerberos_tgt`](#kerberos-ticket-requests) | Requests Kerberos tickets from Entra ID during PRT acquisition and renewal (default `true`) |
+| [`enable_kerberos_cache`](#kerberos-ticket-requests) | Stores available Kerberos tickets in the user's credential cache at login (default `true`) |
 
 **Note:** Leaving the `pam_allow_groups` option unset in the `/etc/himmelblau/himmelblau.conf` file _permits all users to authenticate_.
 
@@ -56,9 +58,43 @@ home_alias = CN
 use_etc_skel = true
 ```
 
-Refer to the [himmelblau.conf](reference/himmelblau-conf.md) man page for a full list of options.
+The [online configuration reference](reference/himmelblau-conf.md) follows the stable branch. Run `man 5 himmelblau.conf` for the options supported by your installed version.
 
 > ⚠️**Important**: To require full TPM-backed security, set `hsm_type = tpm` **before authenticating or enrolling this device**. By default, Himmelblau uses `tpm_bound_soft_if_possible` (software HSM with a TPM-bound top key when available). [Learn how to configure TPM »](advanced/Configuring-a-Hardware-TPM-for-Secure-Key-Storage.md).
+
+---
+
+## Kerberos ticket requests
+
+By default, Himmelblau asks Microsoft Entra ID for a Kerberos ticket-granting ticket (TGT) whenever it obtains or renews a Primary Refresh Token (PRT). Keep this default if users rely on Himmelblau for Kerberos single sign-on (SSO).
+
+If a host only needs PRT-based SSO, you can turn off ticket requests. This can help when Entra ID rejects the combined request with [`AADSTS7000022` (missing VSM binding key)](https://github.com/himmelblau-idm/himmelblau/issues/2142).
+
+If your installed man page lists `request_kerberos_tgt`, set it in the `[global]` section of `/etc/himmelblau/himmelblau.conf`. The setting applies to all users on the host.
+
+```ini
+[global]
+request_kerberos_tgt = false
+```
+
+Restart the daemons to apply the change.
+
+```bash
+sudo systemctl restart himmelblaud himmelblaud-tasks
+```
+
+**What still works.** Users can sign in to Linux and use PRT-based SSO, including browser SSO to Microsoft 365. Himmelblau continues normal PRT renewal but skips renewals triggered solely by an expiring cloud TGT.
+
+**What stops working.** With `request_kerberos_tgt = false`, Himmelblau requests neither cloud nor on-premises Active Directory (AD) tickets. Without another source of valid tickets, users lose Kerberos SSO.
+
+- [Azure Files mounts](advanced/Cloud-Kerberos-Trust-for-Linux.md#step-4-mount-azure-files-with-kerberos) using `sec=krb5` fail when the client cannot obtain a `cifs` service ticket.
+- On-premises SMB shares and other AD services that require Kerberos can prompt for credentials or deny access.
+
+Changing this setting leaves existing tickets intact. Users can still obtain tickets independently, for example with `kinit`. Run `klist` as the affected user to check which tickets remain valid.
+
+**Ticket storage is separate.** `enable_kerberos_cache` controls whether Himmelblau stores available tickets locally at login. If you disable only the cache, Himmelblau still requests tickets from Entra ID.
+
+To restore automatic Kerberos SSO, reset both options to `true`, restart the daemons and sign in online. If sign-in reuses a cached PRT without a TGT, check `klist` again after signing in with a newly issued or renewed PRT.
 
 ---
 

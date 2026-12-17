@@ -14,6 +14,7 @@ The central daemon responsible for:
 
 - Initiating and processing Entra Id authentication flows
 - Requesting Primary Refresh Tokens (PRTs) and access tokens
+- Requesting [Kerberos tickets](configuration.md#kerberos-ticket-requests) with the PRT by default
 - Managing token lifecycles: storage, renewal, expiration
 - Securely communicating with other services via UNIX sockets
 - Integrating with:
@@ -40,7 +41,7 @@ Used primarily in desktop environments or with SSO-capable CLI tools.
 
 This helper service performs actions that are triggered post-authentication:
 
-- Requests cloud-based Kerberos TGTs and stores them in `krb5cc` caches
+- Stores available Kerberos tickets in the user's credential cache when `enable_kerberos_cache` is enabled
 - Creates and initializes user home directories
 - Enforces Intune policies (if enabled).
 

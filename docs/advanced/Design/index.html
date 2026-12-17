@@ -1359,10 +1359,12 @@ signature, verifies that the device is valid in the tenant and issues the
 encrypted PRT. Along with the PRT, Microsoft Entra ID also issues a symmetric
 key, called the Session key encrypted by Microsoft Entra ID using the Transport
 key. In addition, the Session key is also embedded in the PRT. This Session key
-acts as the Proof-of-possession (PoP) key for subsequent requests with the PRT.
-Up to two Kerberos TGTs are embeded in the PRT, labeled <code>tgt_ad</code> and
-<code>tgt_cloud</code>. The first is an on-prem TGT (if configured), while the second is an
-Azure cloud TGT.</p>
+acts as the Proof-of-possession (PoP) key for subsequent requests with the PRT.</p>
+<p>By default, Himmelblau includes <code>tgt=true</code> in the PRT request. Entra ID
+can return up to two Kerberos ticket-granting tickets with the PRT, one for
+on-premises AD (<code>tgt_ad</code>) and one for the cloud (<code>tgt_cloud</code>). Setting
+<a href="../../configuration/#kerberos-ticket-requests"><code>request_kerberos_tgt = false</code></a>
+omits the <code>tgt</code> field during both PRT acquisition and renewal.</p>
 <p><strong>E:</strong> <code>acquire_user_prt_by_username_password()</code> encrypts the PRT using the
 Transport key and returns the encrypted blob. <code>exchange_prt_for_access_token()</code>
 can then be called to obtain an access token for the user.</p>

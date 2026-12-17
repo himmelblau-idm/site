@@ -44,25 +44,19 @@
 
   function setupScenes(root) {
     var motionQuery = window.matchMedia("(min-width: 901px) and (prefers-reduced-motion: no-preference)");
-    if (!motionQuery.matches || !("IntersectionObserver" in window)) return;
-
-    document.documentElement.classList.add("hb-motion");
     var scenes = Array.prototype.slice.call(root.querySelectorAll("[data-hb-scene]"));
+    var observers = [];
+    var enabled = false;
+    var pendingFrame = null;
 
     scenes.forEach(function (scene) {
       activateFrame(scene, 0);
-      var observer = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting) activateStep(scene, entry.target);
-        });
-      }, { rootMargin: "-35% 0px -50% 0px", threshold: 0 });
-      scene.querySelectorAll("[data-hb-step]").forEach(function (step) {
-        observer.observe(step);
-      });
+      activateStep(scene, null);
     });
 
-    var ticking = false;
     function updateScenes() {
+      pendingFrame = null;
+      if (!enabled) return;
       scenes.forEach(function (scene) {
         var frames = scene.querySelectorAll("[data-hb-frame]");
         if (frames.length < 2) return;
@@ -74,18 +68,62 @@
         var index = Math.min(frames.length - 1, Math.floor(progress * frames.length));
         activateFrame(scene, index);
       });
-      ticking = false;
     }
 
     function requestUpdate() {
-      if (ticking) return;
-      ticking = true;
-      window.requestAnimationFrame(updateScenes);
+      if (!enabled || pendingFrame !== null) return;
+      pendingFrame = window.requestAnimationFrame(updateScenes);
     }
 
-    window.addEventListener("scroll", requestUpdate, { passive: true });
-    window.addEventListener("resize", requestUpdate);
-    requestUpdate();
+    function syncMode() {
+      var shouldEnable = motionQuery.matches && "IntersectionObserver" in window;
+      if (shouldEnable === enabled) return;
+      enabled = shouldEnable;
+      document.documentElement.classList.toggle("hb-motion", enabled);
+
+      if (!enabled) {
+        observers.forEach(function (observer) { observer.disconnect(); });
+        observers = [];
+        window.removeEventListener("scroll", requestUpdate);
+        window.removeEventListener("resize", requestUpdate);
+        if (pendingFrame !== null) window.cancelAnimationFrame(pendingFrame);
+        pendingFrame = null;
+        scenes.forEach(function (scene) {
+          activateFrame(scene, 0);
+          activateStep(scene, null);
+        });
+        return;
+      }
+
+      scenes.forEach(function (scene) {
+        // Initialize at the current position, including restored scroll and anchors.
+        var nearestStep = null;
+        var nearestDistance = Infinity;
+        var observer = new IntersectionObserver(function (entries) {
+          if (!enabled) return;
+          entries.forEach(function (entry) {
+            if (entry.isIntersecting) activateStep(scene, entry.target);
+          });
+        }, { rootMargin: "-35% 0px -50% 0px", threshold: 0 });
+        scene.querySelectorAll("[data-hb-step]").forEach(function (step) {
+          var rect = step.getBoundingClientRect();
+          var distance = Math.abs((rect.top + rect.bottom) / 2 - window.innerHeight * 0.5);
+          if (distance < nearestDistance) {
+            nearestDistance = distance;
+            nearestStep = step;
+          }
+          observer.observe(step);
+        });
+        activateStep(scene, nearestStep);
+        observers.push(observer);
+      });
+      window.addEventListener("scroll", requestUpdate, { passive: true });
+      window.addEventListener("resize", requestUpdate);
+      updateScenes();
+    }
+
+    motionQuery.addEventListener("change", syncMode);
+    syncMode();
   }
 
   function setupAnalytics(root) {

@@ -135,23 +135,20 @@ body[data-home="true"] .md-footer { margin-top: 0; }
 .hb-chapter--mist .hb-chapter__header .hb-kicker { color: #1777c9; }
 
 .hb-scene { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(18rem, .65fr); align-items: start; gap: clamp(2rem, 5vw, 5rem); }
-.hb-scene__stage { position: sticky; top: 7rem; height: min(66vw, calc(100svh - 9rem)); max-height: 46rem; min-height: 25rem; display: grid; overflow: hidden; border: 1px solid rgba(255,255,255,.14); border-radius: var(--hb-radius); box-shadow: var(--hb-shadow); background: #050b14; }
+.hb-scene__stage { position: relative; height: auto; max-height: 46rem; min-height: 0; aspect-ratio: 16 / 9; display: grid; overflow: hidden; border: 1px solid rgba(255,255,255,.14); border-radius: var(--hb-radius); box-shadow: var(--hb-shadow); background: #050b14; }
 .hb-screen-stage, .hb-app-stage { background: #14171d; }
 .hb-terminal-stage { grid-template-rows: 2.7rem minmax(0, 1fr); }
 .hb-frame-stack { position: relative; min-width: 0; min-height: 0; }
-.hb-frame { display: none; width: 100%; height: 100%; }
-.hb-frame.is-active { display: block; }
+.hb-home .hb-frame { display: none; width: 100%; height: 100%; }
+.hb-home .hb-frame.is-active { display: block; }
 .hb-frame img { width: 100%; height: 100%; display: block; object-fit: contain; object-position: center; }
 .hb-terminal-stage .hb-frame img { object-fit: contain; object-position: left top; }
 .hb-terminal-bar { position: relative; z-index: 3; height: 2.7rem; display: flex; align-items: center; gap: .4rem; padding: 0 .8rem; color: #9eb0c4; border-bottom: 1px solid rgba(255,255,255,.09); background: rgba(3,8,15,.94); }
 .hb-terminal-bar span { width: .58rem; height: .58rem; border-radius: 50%; background: #354455; }
 .hb-terminal-bar b { margin-inline: auto; padding-right: 3rem; font-size: .72rem; font-weight: 500; }
 .hb-terminal-stage .hb-frame-stack { min-height: 0; }
-.hb-motion .hb-frame { position: absolute; inset: 0; display: block; opacity: 0; transition: opacity .55s ease, transform .8s ease; transform: scale(1.012); }
-.hb-motion .hb-frame.is-active { opacity: 1; transform: scale(1); }
-.hb-scene__steps { min-width: 0; }
-.hb-step { min-height: 82svh; display: flex; flex-direction: column; justify-content: center; padding: 2rem 0; opacity: .38; transition: opacity .35s ease, transform .35s ease; transform: translateY(1.2rem); }
-.hb-step.is-active { opacity: 1; transform: none; }
+.hb-scene__steps { min-width: 0; display: grid; gap: 1rem; }
+.hb-step { min-height: 0; display: flex; flex-direction: column; justify-content: center; padding: 1.2rem; border: 1px solid rgba(80,120,155,.2); border-radius: 1rem; }
 .hb-step > span { width: fit-content; margin-bottom: 1.25rem; padding: .3rem .6rem; color: #071528; border-radius: 999px; background: #69cfff; font-size: .68rem; font-weight: 800; letter-spacing: .12em; }
 .hb-chapter--mist .hb-step > span { color: #fff; background: #126eba; }
 .hb-step h3 { color: inherit; font-size: clamp(1.55rem, 2.5vw, 2.35rem); letter-spacing: -.035em; line-height: 1.08; }
@@ -161,6 +158,16 @@ body[data-home="true"] .md-footer { margin-top: 0; }
 .hb-inline-links a { color: #76d3ff !important; font-size: .86rem; font-weight: 700; text-decoration: none; }
 .hb-chapter--mist .hb-step { color: var(--hb-ink); }
 .hb-chapter--mist .hb-inline-links a { color: #126eba !important; }
+
+/* Only use the scrolling presentation when its controller is active. */
+@media (min-width: 901px) and (prefers-reduced-motion: no-preference) {
+  .hb-motion .hb-scene__stage { position: sticky; top: 7rem; height: min(66vw, calc(100svh - 9rem)); min-height: 25rem; aspect-ratio: auto; }
+  .hb-motion .hb-frame { position: absolute; inset: 0; display: block; opacity: 0; transition: opacity .55s ease, transform .8s ease; transform: scale(1.012); }
+  .hb-motion .hb-frame.is-active { opacity: 1; transform: scale(1); }
+  .hb-motion .hb-scene__steps { display: block; }
+  .hb-motion .hb-step { min-height: 82svh; padding: 2rem 0; border: 0; border-radius: 0; opacity: .38; transition: opacity .35s ease, transform .35s ease; transform: translateY(1.2rem); }
+  .hb-motion .hb-step.is-active { opacity: 1; transform: none; }
+}
 
 .hb-chapter--return { color: #fff; background: #061224; }
 
@@ -229,9 +236,7 @@ body[data-home="true"] .md-footer { margin-top: 0; }
   .hb-home .hb-hero h1 { font-size: clamp(2rem, 8vw, 3.1rem); }
   .hb-scroll-cue { display: none; }
   .hb-scene { display: block; }
-  .hb-scene__stage { position: relative; top: auto; height: auto; min-height: 0; aspect-ratio: 16 / 9; }
   .hb-scene__steps { display: grid; gap: 1rem; margin-top: 1rem; }
-  .hb-step { min-height: 0; padding: 1.2rem; opacity: 1; border: 1px solid currentColor; border-color: rgba(80,120,155,.2); border-radius: 1rem; transform: none; }
   .hb-step pre { width: 100%; }
   .hb-compliance__grid { grid-template-columns: 1fr; }
   .hb-proof__grid { grid-template-columns: 1fr; }

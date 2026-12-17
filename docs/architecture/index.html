@@ -1407,6 +1407,7 @@
 <ul>
 <li>Initiating and processing Entra Id authentication flows</li>
 <li>Requesting Primary Refresh Tokens (PRTs) and access tokens</li>
+<li>Requesting <a href="../configuration/#kerberos-ticket-requests">Kerberos tickets</a> with the PRT by default</li>
 <li>Managing token lifecycles: storage, renewal, expiration</li>
 <li>Securely communicating with other services via UNIX sockets</li>
 <li>Integrating with:<ul>
@@ -1429,7 +1430,7 @@
 <h3 id="himmelblaud-tasks-background-worker"><code>himmelblaud-tasks</code>: Background Worker</h3>
 <p>This helper service performs actions that are triggered post-authentication:</p>
 <ul>
-<li>Requests cloud-based Kerberos TGTs and stores them in <code>krb5cc</code> caches</li>
+<li>Stores available Kerberos tickets in the user's credential cache when <code>enable_kerberos_cache</code> is enabled</li>
 <li>Creates and initializes user home directories</li>
 <li>Enforces Intune policies (if enabled).</li>
 </ul>

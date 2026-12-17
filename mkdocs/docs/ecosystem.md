@@ -28,10 +28,7 @@ Himmelblau supports modern Azure Entra ID authentication flows:
 
 ### Kerberos Support
 
-Himmelblau retrieves and caches Ticket Granting Tickets (TGTs) from Azure’s cloud KDC, enabling:
-
-- Secure SSO access to Kerberos-based applications
-- Hybrid workflows that combine cloud and on-prem AD Kerberos services
+By default, Himmelblau requests Kerberos ticket-granting tickets (TGTs) from Entra ID and caches available tickets at login. These tickets enable Kerberos SSO to services such as [Azure Files](advanced/Cloud-Kerberos-Trust-for-Linux.md) and on-premises AD file shares. Hosts that only need PRT-based SSO can [disable Kerberos ticket requests](configuration.md#kerberos-ticket-requests).
 
 ### Single Sign-On (SSO)
 

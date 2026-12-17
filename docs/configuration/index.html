@@ -457,6 +457,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#kerberos-ticket-requests" class="md-nav__link">
+    <span class="md-ellipsis">
+      Kerberos ticket requests
+    </span>
+  </a>
+
+</li>
+
+        <li class="md-nav__item">
   <a href="#pam-configuration" class="md-nav__link">
     <span class="md-ellipsis">
       PAM Configuration
@@ -1469,6 +1478,15 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#kerberos-ticket-requests" class="md-nav__link">
+    <span class="md-ellipsis">
+      Kerberos ticket requests
+    </span>
+  </a>
+
+</li>
+
+        <li class="md-nav__item">
   <a href="#pam-configuration" class="md-nav__link">
     <span class="md-ellipsis">
       PAM Configuration
@@ -1664,6 +1682,14 @@ All other configuration options are optional.</p>
 <td><code>enable_hello</code></td>
 <td>Enables Linux Hello PIN support</td>
 </tr>
+<tr>
+<td><a href="#kerberos-ticket-requests"><code>request_kerberos_tgt</code></a></td>
+<td>Requests Kerberos tickets from Entra ID during PRT acquisition and renewal (default <code>true</code>)</td>
+</tr>
+<tr>
+<td><a href="#kerberos-ticket-requests"><code>enable_kerberos_cache</code></a></td>
+<td>Stores available Kerberos tickets in the user's credential cache at login (default <code>true</code>)</td>
+</tr>
 </tbody>
 </table>
 <p><strong>Note:</strong> Leaving the <code>pam_allow_groups</code> option unset in the <code>/etc/himmelblau/himmelblau.conf</code> file <em>permits all users to authenticate</em>.</p>
@@ -1673,10 +1699,30 @@ All other configuration options are optional.</p>
 <span class="na">home_alias</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">CN</span>
 <span class="na">use_etc_skel</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">true</span>
 </code></pre></div>
-<p>Refer to the <a href="../reference/himmelblau-conf/">himmelblau.conf</a> man page for a full list of options.</p>
+<p>The <a href="../reference/himmelblau-conf/">online configuration reference</a> follows the stable branch. Run <code>man 5 himmelblau.conf</code> for the options supported by your installed version.</p>
 <blockquote>
 <p>⚠️<strong>Important</strong>: To require full TPM-backed security, set <code>hsm_type = tpm</code> <strong>before authenticating or enrolling this device</strong>. By default, Himmelblau uses <code>tpm_bound_soft_if_possible</code> (software HSM with a TPM-bound top key when available). <a href="../advanced/Configuring-a-Hardware-TPM-for-Secure-Key-Storage/">Learn how to configure TPM »</a>.</p>
 </blockquote>
+<hr />
+<h2 id="kerberos-ticket-requests">Kerberos ticket requests</h2>
+<p>By default, Himmelblau asks Microsoft Entra ID for a Kerberos ticket-granting ticket (TGT) whenever it obtains or renews a Primary Refresh Token (PRT). Keep this default if users rely on Himmelblau for Kerberos single sign-on (SSO).</p>
+<p>If a host only needs PRT-based SSO, you can turn off ticket requests. This can help when Entra ID rejects the combined request with <a href="https://github.com/himmelblau-idm/himmelblau/issues/2142"><code>AADSTS7000022</code> (missing VSM binding key)</a>.</p>
+<p>If your installed man page lists <code>request_kerberos_tgt</code>, set it in the <code>[global]</code> section of <code>/etc/himmelblau/himmelblau.conf</code>. The setting applies to all users on the host.</p>
+<div class="highlight"><pre><span></span><code><span class="k">[global]</span>
+<span class="na">request_kerberos_tgt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">false</span>
+</code></pre></div>
+<p>Restart the daemons to apply the change.</p>
+<div class="highlight"><pre><span></span><code>sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class="w"> </span>himmelblaud<span class="w"> </span>himmelblaud-tasks
+</code></pre></div>
+<p><strong>What still works.</strong> Users can sign in to Linux and use PRT-based SSO, including browser SSO to Microsoft 365. Himmelblau continues normal PRT renewal but skips renewals triggered solely by an expiring cloud TGT.</p>
+<p><strong>What stops working.</strong> With <code>request_kerberos_tgt = false</code>, Himmelblau requests neither cloud nor on-premises Active Directory (AD) tickets. Without another source of valid tickets, users lose Kerberos SSO.</p>
+<ul>
+<li><a href="../advanced/Cloud-Kerberos-Trust-for-Linux/#step-4-mount-azure-files-with-kerberos">Azure Files mounts</a> using <code>sec=krb5</code> fail when the client cannot obtain a <code>cifs</code> service ticket.</li>
+<li>On-premises SMB shares and other AD services that require Kerberos can prompt for credentials or deny access.</li>
+</ul>
+<p>Changing this setting leaves existing tickets intact. Users can still obtain tickets independently, for example with <code>kinit</code>. Run <code>klist</code> as the affected user to check which tickets remain valid.</p>
+<p><strong>Ticket storage is separate.</strong> <code>enable_kerberos_cache</code> controls whether Himmelblau stores available tickets locally at login. If you disable only the cache, Himmelblau still requests tickets from Entra ID.</p>
+<p>To restore automatic Kerberos SSO, reset both options to <code>true</code>, restart the daemons and sign in online. If sign-in reuses a cached PRT without a TGT, check <code>klist</code> again after signing in with a newly issued or renewed PRT.</p>
 <hr />
 <h2 id="pam-configuration">PAM Configuration</h2>
 <p>To allow users to authenticate with Azure Entra ID, Himmelblau must be integrated into your system’s PAM (Pluggable Authentication Module) stack. This directs authentication requests to the <code>pam_himmelblau.so</code> module.</p>

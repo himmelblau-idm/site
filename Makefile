@@ -22,6 +22,7 @@ all: deps site docs
 
 # Force site build to use the venv mkdocs explicitly
 site: deps
+	@$(PY) main/tools/embed_greeter_browser.py
 	@echo "==> Building site (main/) with pinned mkdocs-material $(MATERIAL_VERSION)"
 	@cd main && $(MKDOCS) build --clean --site-dir ../s
 	@cd main && cp -rf ../s/* ../ && rm -rf ../s
